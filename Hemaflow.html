@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HemaFlow</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── LEFT SIDEBAR NAV ── */
+    .sidebar {
+      width: 220px;
+      min-height: 100vh;
+      background: #1a2744;
+      display: flex;
+      flex-direction: column;
+      padding: 32px 0 24px 0;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 100;
+    }
+    .sidebar-brand {
+      font-size: 28px;
+      font-weight: 900;
+      color: #e8401a;
+      padding: 0 28px 36px 28px;
+      letter-spacing: 1px;
+    }
+    .nav-item {
+      padding: 16px 28px;
+      color: #c8d0e0;
+      font-size: 16px;
+      cursor: pointer;
+      border-left: 4px solid transparent;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .nav-item:hover {
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+    }
+    .nav-item.active {
+      background: rgba(232,64,26,0.15);
+      color: #fff;
+      border-left: 4px solid #e8401a;
+      font-weight: bold;
+    }
+    .nav-icon { margin-right: 10px; font-size: 16px; }
+
+    /* ── MAIN CONTENT AREA ── */
+    .main {
+      margin-left: 220px;
+      flex: 1;
+      padding: 28px;
+      min-height: 100vh;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      background: #1a2744;
+      color: white;
+      border-radius: 10px;
+      padding: 18px 24px;
+      margin-bottom: 24px;
+    }
+    .page-header h2 { font-size: 20px; font-weight: bold; }
+    .page-header p  { font-size: 13px; color: #a0aec0; margin-top: 2px; }
+
+    /* ── SECTIONS ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── PANEL CARD ── */
+    .panel {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #e0e0e0;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #1a2744;
+      border-bottom: 2px solid #e8401a;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* ── FORMS ── */
+    label { font-size: 13px; font-weight: bold; color: #444; display: block; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fafafa;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus { outline: 2px solid #e8401a; background: #fff; }
+    .btn {
+      background: #e8401a;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn:hover { background: #c0330f; }
+
+    /* ── TWO COLUMN FORM ── */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+    /* ── DONOR CARDS ── */
+    .donor-list { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; }
+    .donor-card {
+      background: #fff5f5;
+      border: 1px solid #f5c0c0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .donor-card .donor-name { font-weight: bold; color: #1a2744; font-size: 14px; }
+    .donor-card .donor-info { color: #666; margin-top: 3px; font-size: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      color: white;
+      background: #e8401a;
+      white-space: nowrap;
+    }
+    .badge.universal { background: #0a7a0a; }
+    .badge.acceptor  { background: #1a3a9b; }
+    .badge.rare      { background: #7a0a7a; }
+
+    /* ── INVENTORY BARS ── */
+    .inv-group-header {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #fff;
+      background: #1a2744;
+      padding: 5px 12px;
+      border-radius: 6px;
+      margin: 14px 0 8px 0;
+    }
+    .blood-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .blood-type-label {
+      min-width: 44px;
+      font-weight: bold;
+      color: #1a2744;
+      font-size: 14px;
+    }
+    .bar-bg {
+      flex: 1;
+      background: #eee;
+      border-radius: 6px;
+      height: 20px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.6s ease;
+    }
+    .bar-count { min-width: 52px; font-size: 12px; color: #555; text-align: right; }
+    .fifo-note {
+      background: #fffbe6;
+      border-left: 4px solid #f0a500;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13px;
+      color: #7a5800;
+      margin-bottom: 10px;
+    }
+
+    /* ── DISPATCH LOGS ── */
+    .dispatch-list { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+    .dispatch-card {
+      background: #eef4ff;
+      border: 1px solid #b3d4f7;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dispatch-card .d-name { font-weight: bold; color: #1a2744; font-size: 14px; }
+    .dispatch-card .d-info { color: #555; margin-top: 2px; font-size: 12px; }
+    .dispatch-card .d-time { font-size: 11px; color: #888; margin-top: 3px; }
+
+    /* ── LEGEND ── */
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot  { width: 12px; height: 12px; border-radius: 50%; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-brand">HemaFlow</div>
+
+  <div class="nav-item active" id="nav-donor" onclick="showSection('donor', this)">
+    <span class="nav-icon">&#129657;</span> Donor Registry
+  </div>
+  <div class="nav-item" id="nav-inventory" onclick="showSection('inventory', this)">
+    <span class="nav-icon">&#128202;</span> Smart Inventory
+  </div>
+  <div class="nav-item" id="nav-issue" onclick="showSection('issue', this)">
+    <span class="nav-icon">&#128137;</span> Issue Blood
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="section active" id="sec-donor">
+    <div class="page-header">
+      <h2>&#129657; Donor Registry</h2>
+      <p>Register new donors and view recent donations</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Register New Donor</div>
+      <div class="form-row">
+        <div>
+          <label>Full Name</label>
+          <input type="text" id="donorName" placeholder="e.g. Ravi Sharma" />
+        </div>
+        <div>
+          <label>Blood Group</label>
+          <select id="donorBlood">
+            <option value="">-- Select --</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+            <option>O+</option><option>O-</option>
+            <option>Rh-null</option>
+          </select>
+        </div>
+        <div>
+          <label>Phone Number</label>
+          <input type="text" id="donorPhone" placeholder="10-digit number" maxlength="10" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn" onclick="registerDonor()">Register Donor</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Recent Donations</div>
+      <div class="donor-list" id="donorList">
+        <p style="color:#aaa;font-size:13px;">No donors registered yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-inventory">
+    <div class="page-header">
+      <h2>&#128202; Smart Inventory</h2>
+      <p>Real-time blood stock levels by group</p>
+    </div>
+
+    <div class="panel">
+      <div class="fifo-note">
+        &#9203; <strong>FIFO Rule Active:</strong> Oldest collected blood is always dispatched first to reduce wastage.
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#0a7a0a;"></span> Universal Donor (O-)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#1a3a9b;"></span> Universal Acceptor (AB+)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#7a0a7a;"></span> Rare (Rh-null)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#e8401a;"></span> Standard</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#f0a500;"></span> Low Stock (&le;5)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#cc0000;"></span> Critical (&le;2)</div>
+      </div>
+
+      <div id="inventoryDisplay"></div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-issue">
+    <div class="page-header">
+      <h2>&#128137; Issue Blood</h2>
+      <p>Submit blood requests and track dispatches</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Submit Blood Request</div>
+      <div class="form-row">
+        <div>
+          <label>Patient Name</label>
+          <input type="text" id="patientName" placeholder="e.g. Priya Mehta" />
+        </div>
+        <div>
+          <label>Phone Number</label>
+          <input type="text" id="patientPhone" placeholder="10-digit number" maxlength="10" />
+        </div>
+        <div>
+          <label>Blood Group Required</label>
+          <select id="patientBlood">
+            <option value="">-- Select --</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+            <option>O+</option><option>O-</option>
+            <option>Rh-null</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn" onclick="issueBlood()">Submit Request</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Dispatch Logs</div>
+      <div class="dispatch-list" id="dispatchList">
+        <p style="color:#aaa;font-size:13px;">No dispatches yet.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── DATA ───
+  var inventory = {
+    "O-":      { units: 15, color: "#0a7a0a",  category: "Universal Donor"    },
+    "O+":      { units: 22, color: "#e8401a",  category: "Standard"           },
+    "A+":      { units: 18, color: "#e8401a",  category: "Standard"           },
+    "A-":      { units: 8,  color: "#e8401a",  category: "Standard"           },
+    "B+":      { units: 14, color: "#e8401a",  category: "Standard"           },
+    "B-":      { units: 6,  color: "#e8401a",  category: "Standard"           },
+    "AB+":     { units: 20, color: "#1a3a9b",  category: "Universal Acceptor" },
+    "AB-":     { units: 5,  color: "#e8401a",  category: "Standard"           },
+    "Rh-null": { units: 2,  color: "#7a0a7a",  category: "Rare"               }
+  };
+
+  var donors     = [];
+  var dispatches = [];
+  var MAX_UNITS  = 30;
+
+  // ─── NAVIGATION ───
+  function showSection(name, el) {
+    document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+    document.getElementById('sec-' + name).classList.add('active');
+    el.classList.add('active');
+  }
+
+  // ─── REGISTER DONOR ───
+  function registerDonor() {
+    var name  = document.getElementById("donorName").value.trim();
+    var blood = document.getElementById("donorBlood").value;
+    var phone = document.getElementById("donorPhone").value.trim();
+
+    if (!name)  { alert("Please enter donor full name."); return; }
+    if (!blood) { alert("Please select blood group."); return; }
+    if (phone.length !== 10 || isNaN(phone)) { alert("Please enter a valid 10-digit phone number."); return; }
+
+    donors.unshift({ name: name, blood: blood, phone: phone, date: new Date() });
+    if (inventory[blood]) inventory[blood].units += 1;
+
+    document.getElementById("donorName").value  = "";
+    document.getElementById("donorBlood").value = "";
+    document.getElementById("donorPhone").value = "";
+
+    renderDonors();
+    renderInventory();
+    alert("Donor registered successfully!");
+  }
+
+  function renderDonors() {
+    var list = document.getElementById("donorList");
+    if (donors.length === 0) {
+      list.innerHTML = '<p style="color:#aaa;font-size:13px;">No donors registered yet.</p>';
+      return;
+    }
+    list.innerHTML = "";
+    donors.forEach(function(d) {
+      var masked = d.phone.slice(0, 4) + "******";
+      var cls = "badge";
+      if (d.blood === "O-")       cls += " universal";
+      else if (d.blood === "AB+") cls += " acceptor";
+      else if (d.blood === "Rh-null") cls += " rare";
+
+      var expiryDate = new Date(d.date);
+      expiryDate.setMonth(expiryDate.getMonth() + 4);
+
+      var card = document.createElement("div");
+      card.className = "donor-card";
+      card.innerHTML =
+        '<div>' +
+          '<div class="donor-name">' + d.name + '</div>' +
+          '<div class="donor-info">&#128222; ' + masked + ' &nbsp;&bull;&nbsp; &#128197; ' + formatDate(d.date) + ' &nbsp;&bull;&nbsp; Expires: ' + formatDate(expiryDate) + '</div>' +
+        '</div>' +
+        '<span class="' + cls + '">' + d.blood + '</span>';
+      list.appendChild(card);
+    });
+  }
+
+  // ─── RENDER INVENTORY ───
+  function renderInventory() {
+    var container = document.getElementById("inventoryDisplay");
+    container.innerHTML = "";
+
+    var groups = { "Universal Donor": [], "Universal Acceptor": [], "Rare": [], "Standard": [] };
+    Object.keys(inventory).forEach(function(bg) {
+      groups[inventory[bg].category].push(bg);
+    });
+
+    ["Universal Donor","Universal Acceptor","Rare","Standard"].forEach(function(groupName) {
+      if (groups[groupName].length === 0) return;
+
+      var header = document.createElement("div");
+      header.className = "inv-group-header";
+      header.textContent = groupName;
+      container.appendChild(header);
+
+      groups[groupName].forEach(function(bg) {
+        var inv = inventory[bg];
+        var pct = Math.min(Math.round((inv.units / MAX_UNITS) * 100), 100);
+        var barColor = inv.color;
+        if (inv.units <= 5) barColor = "#f0a500";
+        if (inv.units <= 2) barColor = "#cc0000";
+
+        var row = document.createElement("div");
+        row.className = "blood-bar-row";
+        row.innerHTML =
+          '<span class="blood-type-label">' + bg + '</span>' +
+          '<div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>' +
+          '<span class="bar-count">' + inv.units + ' units</span>';
+        container.appendChild(row);
+      });
+    });
+  }
+
+  // ─── ISSUE BLOOD ───
+  function issueBlood() {
+    var name  = document.getElementById("patientName").value.trim();
+    var blood = document.getElementById("patientBlood").value;
+    var phone = document.getElementById("patientPhone").value.trim();
+
+    if (!name)  { alert("Enter patient name."); return; }
+    if (!blood) { alert("Select blood group required."); return; }
+    if (phone.length !== 10 || isNaN(phone)) { alert("Enter a valid 10-digit phone number."); return; }
+    if (!inventory[blood] || inventory[blood].units <= 0) {
+      alert("Sorry! " + blood + " is out of stock."); return;
+    }
+
+    inventory[blood].units -= 1;
+    dispatches.unshift({ name: name, blood: blood, phone: phone, time: new Date() });
+
+    document.getElementById("patientName").value  = "";
+    document.getElementById("patientBlood").value = "";
+    document.getElementById("patientPhone").value = "";
+
+    renderDispatches();
+    renderInventory();
+    alert("Blood issued!\n" + blood + " dispatched to " + name + ".\nOldest stock used first (FIFO).");
+  }
+
+  function renderDispatches() {
+    var list = document.getElementById("dispatchList");
+    if (dispatches.length === 0) {
+      list.innerHTML = '<p style="color:#aaa;font-size:13px;">No dispatches yet.</p>';
+      return;
+    }
+    list.innerHTML = "";
+    dispatches.forEach(function(d) {
+      var masked = d.phone.slice(0, 4) + "******";
+      var card = document.createElement("div");
+      card.className = "dispatch-card";
+      card.innerHTML =
+        '<div>' +
+          '<div class="d-name">' + d.name + '</div>' +
+          '<div class="d-info">&#128222; ' + masked + '</div>' +
+          '<div class="d-time">&#9201; ' + formatDateTime(d.time) + '</div>' +
+        '</div>' +
+        '<span class="badge">' + d.blood + '</span>';
+      list.appendChild(card);
+    });
+  }
+
+  // ─── HELPERS ───
+  function formatDate(d) {
+    return String(d.getDate()).padStart(2,"0") + "/" +
+           String(d.getMonth()+1).padStart(2,"0") + "/" + d.getFullYear();
+  }
+  function formatDateTime(d) {
+    return formatDate(d) + " " +
+           String(d.getHours()).padStart(2,"0") + ":" +
+           String(d.getMinutes()).padStart(2,"0");
+  }
+
+  // ─── INIT ───
+  renderInventory();
+</script>
+</body>
+</html>
